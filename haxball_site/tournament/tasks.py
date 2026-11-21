@@ -579,6 +579,13 @@ def sync_split_groups(league_id: int, group_names: list[str]):
 @shared_task
 def fetch_match_replay_stats(match_id: int, force: bool = False):
     """Default ingestion entry point using normalized Replay models."""
+    match = Match.objects.filter(pk=match_id).only('is_played').first()
+    if match is None:
+        return {'error': 'Match not found', 'match_id': match_id}
+    if not match.is_played and not force:
+        logger.info('[match_id=%s] Skipping replay analysis: match is not marked as played', match_id)
+        return {'match_id': match_id, 'skipped': 'Match is not marked as played'}
+
     from tournament.services.local_replays import ingest_match
 
     return ingest_match(match_id, force=force)

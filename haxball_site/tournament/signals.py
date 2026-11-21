@@ -40,8 +40,10 @@ def award_submission_deleted(sender, instance, **kwargs):
 
 @receiver(post_save, sender=Match)
 def schedule_fetch_match_replay_stats(sender, instance, **kwargs):
-    """When Match.replays changes, schedule Celery task to fetch stats."""
-    if not instance.tracker.has_changed('replays'):
+    """Analyze replay inputs only after a match is marked as played."""
+    replays_changed = instance.tracker.has_changed('replays')
+    just_marked_played = instance.tracker.has_changed('is_played') and instance.is_played
+    if not instance.is_played or not (replays_changed or just_marked_played):
         return
 
     transaction.on_commit(lambda: fetch_match_replay_stats.delay(instance.pk))
