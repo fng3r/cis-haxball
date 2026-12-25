@@ -70,7 +70,7 @@
 {% endpartialdef %}
 
 {% partialdef statistics-tab %}
-  <div class="tw:flex tw:gap-2 tw:mb-3">
+  <div class="tw:flex tw:items-center tw:gap-2 tw:mb-3">
     {% if show_rounds %}
       <button x-data="{ tab: 'general'}"
               @click="activeRoundTab = tab"
@@ -84,6 +84,17 @@
               @click="activeRoundTab = tab"
               class="tw:btn tw:btn-xs tw:btn-outline"
               :class="{ 'tw:btn-primary': activeRoundTab === tab, 'tw:btn-outline': activeRoundTab !== tab }">2 круг</button>
+    {% endif %}
+
+    {% if stats_data.stage_stats %}
+      <label class="tw:flex tw:items-center tw:gap-2 tw:text-sm tw:font-medium">
+        <select x-model="selectedStage" class="tw:select tw:select-sm tw:w-auto">
+          <option value="all">Все</option>
+          {% for stage_data in stats_data.stage_stats %}
+            <option value="{{ stage_data.id }}">{{ stage_data.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
     {% endif %}
 
     <label x-show="isUserAuthenticated" x-cloak class="tw:ml-auto tw:mr-1 tw:flex tw:items-center tw:gap-2 tw:cursor-pointer">
@@ -100,13 +111,30 @@
          x-transition:leave="tw:transition-opacity tw:duration-200 tw:absolute tw:inset-0"
          x-transition:leave-start="tw:opacity-100"
          x-transition:leave-end="tw:opacity-0">
-      <div class="tw:grid tw:grid-cols-3 tw:gap-2">
+      <div x-show="selectedStage === 'all'" class="tw:grid tw:grid-cols-3 tw:gap-2">
         {% for stat_item in general_stats %}
           {% with players=stat_item.players title=stat_item.title icon_url=stat_item.icon_url icon_title=stat_item.icon_title icon_width=stat_item.icon_width icon_height=stat_item.icon_height stat_type=stat_item.stat_type %}
             {% partial statistics-card %}
           {% endwith %}
         {% endfor %}
       </div>
+      {% for stage_data in stats_data.stage_stats %}
+        <div x-show="selectedStage === '{{ stage_data.id }}'" x-cloak class="tw:grid tw:grid-cols-3 tw:gap-2">
+          {% if stage_stat_type == 'avg' %}
+            {% for stat_item in stage_data.stats.avg %}
+              {% with players=stat_item.players title=stat_item.title icon_url=stat_item.icon_url icon_title=stat_item.icon_title icon_width=stat_item.icon_width icon_height=stat_item.icon_height stat_type=stat_item.stat_type %}
+                {% partial statistics-card %}
+              {% endwith %}
+            {% endfor %}
+          {% else %}
+            {% for stat_item in stage_data.stats.total %}
+              {% with players=stat_item.players title=stat_item.title icon_url=stat_item.icon_url icon_title=stat_item.icon_title icon_width=stat_item.icon_width icon_height=stat_item.icon_height stat_type=stat_item.stat_type %}
+                {% partial statistics-card %}
+              {% endwith %}
+            {% endfor %}
+          {% endif %}
+        </div>
+      {% endfor %}
     </div>
 
     <div x-show="activeRoundTab === 'first'"
@@ -117,7 +145,7 @@
          x-transition:leave="tw:transition-opacity tw:duration-200 tw:absolute tw:inset-0"
          x-transition:leave-start="tw:opacity-100"
          x-transition:leave-end="tw:opacity-0">
-      <div class="tw:grid tw:grid-cols-3 tw:gap-2">
+      <div x-show="selectedStage === 'all'" class="tw:grid tw:grid-cols-3 tw:gap-2">
         {% for stat_item in first_round_stats %}
           {% with players=stat_item.players title=stat_item.title icon_url=stat_item.icon_url icon_title=stat_item.icon_title icon_width=stat_item.icon_width icon_height=stat_item.icon_height stat_type=stat_item.stat_type %}
             {% partial statistics-card %}
@@ -145,7 +173,7 @@
   </div>
 {% endpartialdef %}
 
-<div x-data="{ activeRoundTab: 'general' }" class="tw:flex tw:flex-col tw:w-full">
+<div x-data="{ activeRoundTab: 'general', selectedStage: 'all' }" class="tw:flex tw:flex-col tw:w-full">
   <div class="tw:tabs tw:tabs-border tw:gap-x-2 tw:bg-base-100! tw:p-0! tw:tabs-lg tw:rounded-b-lg">
     <input type="radio"
            name="statistics-tabs"
@@ -156,7 +184,7 @@
     <div class="tw:tab-content tw:bg-base-100 tw:border-base-300 tw:rounded-b-lg tw:border-0 tw:p-2 tw:pt-3"
          role="tabpanel"
          aria-labelledby="general-stats-tab">
-      {% with show_rounds=stats_data.show_rounds general_stats=stats_data.general_stats.total first_round_stats=stats_data.first_round_stats.total second_round_stats=stats_data.second_round_stats.total %}
+      {% with show_rounds=stats_data.show_rounds general_stats=stats_data.general_stats.total first_round_stats=stats_data.first_round_stats.total second_round_stats=stats_data.second_round_stats.total stage_stat_type='total' %}
         {% partial statistics-tab %}
       {% endwith %}
     </div>
@@ -169,7 +197,7 @@
     <div class="tw:tab-content tw:bg-base-100 tw:border-base-300 tw:rounded-b-lg tw:border-0 tw:p-2 tw:pt-3"
          role="tabpanel"
          aria-labelledby="avg-stats-tab">
-      {% with show_rounds=stats_data.show_rounds general_stats=stats_data.general_stats.avg first_round_stats=stats_data.first_round_stats.avg second_round_stats=stats_data.second_round_stats.avg %}
+      {% with show_rounds=stats_data.show_rounds general_stats=stats_data.general_stats.avg first_round_stats=stats_data.first_round_stats.avg second_round_stats=stats_data.second_round_stats.avg stage_stat_type='avg' %}
         {% partial statistics-tab %}
       {% endwith %}
     </div>

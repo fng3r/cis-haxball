@@ -649,6 +649,16 @@ def tournament_statistic(league: League):
     result = {
         'show_rounds': show_rounds,
         'general_stats': _get_league_statistics(league),
+        'stage_stats': [
+            {
+                'id': str(stage.pk),
+                'name': stage.stage_name,
+                'stats': _get_league_statistics(league, stage=stage),
+            }
+            for stage in stages.order_by('order')
+        ]
+        if stages.count() > 1
+        else [],
     }
 
     if show_rounds:
@@ -658,20 +668,20 @@ def tournament_statistic(league: League):
     return result
 
 
-def _get_league_statistics(league: League, tour_range: tuple = None):
+def _get_league_statistics(league: League, tour_range: tuple = None, stage: TournamentStage | None = None):
     """Get all statistics for a league, optionally filtered by tour range.
     Returns dict with 'total' and 'avg' arrays."""
     return {
         'total': [
             {
                 'title': 'Бомбардиры',
-                'players': _get_top_goalscorers(league, tour_range),
+                'players': _get_top_goalscorers(league, tour_range, stage),
                 'icon_url': 'img/ico/ball_2.png',
                 'icon_title': 'Забито',
             },
             {
                 'title': 'Ассистенты',
-                'players': _get_top_assistants(league, tour_range),
+                'players': _get_top_assistants(league, tour_range, stage),
                 'icon_url': 'img/ico/boot_ass_2.png',
                 'icon_title': 'Голевые передачи',
                 'icon_width': 28,
@@ -679,13 +689,13 @@ def _get_league_statistics(league: League, tour_range: tuple = None):
             },
             {
                 'title': 'Сухие таймы',
-                'players': _get_top_clean_sheets(league, tour_range),
+                'players': _get_top_clean_sheets(league, tour_range, stage),
                 'icon_url': 'img/ico/clean_sheet1.png',
                 'icon_title': 'Сухие таймы',
             },
             {
                 'title': 'Результат. действия',
-                'players': _get_top_goals_assists(league, tour_range),
+                'players': _get_top_goals_assists(league, tour_range, stage),
                 'icon_url': 'img/ico/goal_assist.png',
                 'icon_title': 'Голы + передачи',
                 'icon_width': 66,
@@ -693,19 +703,19 @@ def _get_league_statistics(league: League, tour_range: tuple = None):
             },
             {
                 'title': 'Автоголы',
-                'players': _get_top_own_goals(league, tour_range),
+                'players': _get_top_own_goals(league, tour_range, stage),
                 'icon_url': 'img/ico/ball_2_og.png',
                 'icon_title': 'Автоголы',
             },
             {
                 'title': 'Желтые карточки',
-                'players': _get_top_yellow_cards(league, tour_range),
+                'players': _get_top_yellow_cards(league, tour_range, stage),
                 'icon_url': 'img/ico/yellow_card.png',
                 'icon_title': 'ЖК',
             },
             {
                 'title': 'Красные карточки',
-                'players': _get_top_red_cards(league, tour_range),
+                'players': _get_top_red_cards(league, tour_range, stage),
                 'icon_url': 'img/ico/red_card.png',
                 'icon_title': 'КК',
             },
@@ -713,14 +723,14 @@ def _get_league_statistics(league: League, tour_range: tuple = None):
         'avg': [
             {
                 'title': 'Бомбардиры',
-                'players': _get_top_goalscorers_per_match(league, tour_range),
+                'players': _get_top_goalscorers_per_match(league, tour_range, stage),
                 'icon_url': 'img/ico/ball_2.png',
                 'icon_title': 'Забито',
                 'stat_type': 'avg',
             },
             {
                 'title': 'Ассистенты',
-                'players': _get_top_assistants_per_match(league, tour_range),
+                'players': _get_top_assistants_per_match(league, tour_range, stage),
                 'icon_url': 'img/ico/boot_ass_2.png',
                 'icon_title': 'Голевые передачи',
                 'icon_width': 28,
@@ -729,14 +739,14 @@ def _get_league_statistics(league: League, tour_range: tuple = None):
             },
             {
                 'title': 'Сухие таймы',
-                'players': _get_top_clean_sheets_per_match(league, tour_range),
+                'players': _get_top_clean_sheets_per_match(league, tour_range, stage),
                 'icon_url': 'img/ico/clean_sheet1.png',
                 'icon_title': 'Сухие таймы',
                 'stat_type': 'avg',
             },
             {
                 'title': 'Результат. действия',
-                'players': _get_top_goals_assists_per_match(league, tour_range),
+                'players': _get_top_goals_assists_per_match(league, tour_range, stage),
                 'icon_url': 'img/ico/goal_assist.png',
                 'icon_title': 'Голы + передачи',
                 'icon_width': 66,
@@ -745,21 +755,21 @@ def _get_league_statistics(league: League, tour_range: tuple = None):
             },
             {
                 'title': 'Автоголы',
-                'players': _get_top_own_goals_per_match(league, tour_range),
+                'players': _get_top_own_goals_per_match(league, tour_range, stage),
                 'icon_url': 'img/ico/ball_2_og.png',
                 'icon_title': 'Автоголы',
                 'stat_type': 'avg',
             },
             {
                 'title': 'Желтые карточки',
-                'players': _get_top_yellow_cards_per_match(league, tour_range),
+                'players': _get_top_yellow_cards_per_match(league, tour_range, stage),
                 'icon_url': 'img/ico/yellow_card.png',
                 'icon_title': 'ЖК',
                 'stat_type': 'avg',
             },
             {
                 'title': 'Красные карточки',
-                'players': _get_top_red_cards_per_match(league, tour_range),
+                'players': _get_top_red_cards_per_match(league, tour_range, stage),
                 'icon_url': 'img/ico/red_card.png',
                 'icon_title': 'КК',
                 'stat_type': 'avg',
@@ -768,9 +778,11 @@ def _get_league_statistics(league: League, tour_range: tuple = None):
     }
 
 
-def _get_top_goalscorers(league: League, tour_range: tuple = None):
+def _get_top_goalscorers(league: League, tour_range: tuple = None, stage=None):
     queryset = Player.objects.select_related('team', 'name__user_profile')
     goals_filter = Q(goals__match__league=league)
+    if stage is not None:
+        goals_filter &= Q(goals__match__stage=stage)
 
     if tour_range is not None:
         min_tour, max_tour = tour_range
@@ -786,9 +798,11 @@ def _get_top_goalscorers(league: League, tour_range: tuple = None):
     )
 
 
-def _get_top_goalscorers_per_match(league: League, tour_range: tuple = None):
+def _get_top_goalscorers_per_match(league: League, tour_range: tuple = None, stage=None):
     queryset = Player.objects.select_related('team', 'name__user_profile')
     goals_filter = Q(goals__match__league=league)
+    if stage is not None:
+        goals_filter &= Q(goals__match__stage=stage)
 
     if tour_range is not None:
         min_tour, max_tour = tour_range
@@ -799,7 +813,7 @@ def _get_top_goalscorers_per_match(league: League, tour_range: tuple = None):
 
     queryset = queryset.filter(goals_filter).annotate(
         goals_count=Count('goals'),
-        matches_count=Coalesce(get_player_matches_subquery(league, tour_range), 0),
+        matches_count=Coalesce(get_player_matches_subquery(league, tour_range, stage), 0),
     )
 
     queryset = queryset.annotate(
@@ -814,9 +828,11 @@ def _get_top_goalscorers_per_match(league: League, tour_range: tuple = None):
     return queryset.filter(matches_count__gte=3, count__gt=0).order_by('-count')
 
 
-def _get_top_assistants(league: League, tour_range: tuple = None):
+def _get_top_assistants(league: League, tour_range: tuple = None, stage=None):
     queryset = Player.objects.select_related('team', 'name__user_profile')
     assists_filter = Q(assists__match__league=league)
+    if stage is not None:
+        assists_filter &= Q(assists__match__stage=stage)
 
     if tour_range is not None:
         min_tour, max_tour = tour_range
@@ -834,9 +850,11 @@ def _get_top_assistants(league: League, tour_range: tuple = None):
     )
 
 
-def _get_top_assistants_per_match(league: League, tour_range: tuple = None):
+def _get_top_assistants_per_match(league: League, tour_range: tuple = None, stage=None):
     queryset = Player.objects.select_related('team', 'name__user_profile')
     assists_filter = Q(assists__match__league=league)
+    if stage is not None:
+        assists_filter &= Q(assists__match__stage=stage)
 
     if tour_range is not None:
         min_tour, max_tour = tour_range
@@ -847,7 +865,7 @@ def _get_top_assistants_per_match(league: League, tour_range: tuple = None):
 
     queryset = queryset.filter(assists_filter).annotate(
         assists_count=Count('assists'),
-        matches_count=Coalesce(get_player_matches_subquery(league, tour_range), 0),
+        matches_count=Coalesce(get_player_matches_subquery(league, tour_range, stage), 0),
     )
     queryset = queryset.annotate(
         count=Case(
@@ -860,10 +878,15 @@ def _get_top_assistants_per_match(league: League, tour_range: tuple = None):
     return queryset.filter(matches_count__gte=3, count__gt=0).order_by('-count')
 
 
-def _get_player_goals_assists_data(league: League, tour_range: tuple = None):
+def _get_player_goals_assists_data(league: League, tour_range: tuple = None, stage=None):
     goals_queryset = Goal.objects.regular().filter(match__league=league)
     assists_queryset = Goal.objects.filter(match__league=league, assistent__isnull=False)
     matches_queryset = PlayerMatchStatistics.objects.filter(league=league)
+
+    if stage is not None:
+        goals_queryset = goals_queryset.filter(match__stage=stage)
+        assists_queryset = assists_queryset.filter(match__stage=stage)
+        matches_queryset = matches_queryset.filter(match__stage=stage)
 
     if tour_range is not None:
         min_tour, max_tour = tour_range
@@ -884,8 +907,8 @@ def _get_player_goals_assists_data(league: League, tour_range: tuple = None):
     return goals_lookup, assists_lookup, matches_lookup
 
 
-def _get_top_goals_assists(league: League, tour_range: tuple = None):
-    goals_lookup, assists_lookup, matches_lookup = _get_player_goals_assists_data(league, tour_range)
+def _get_top_goals_assists(league: League, tour_range: tuple = None, stage=None):
+    goals_lookup, assists_lookup, matches_lookup = _get_player_goals_assists_data(league, tour_range, stage)
 
     players = (
         Player.objects.select_related('team', 'name__user_profile')
@@ -910,8 +933,8 @@ def _get_top_goals_assists(league: League, tour_range: tuple = None):
     return sorted(result, key=lambda x: x.count, reverse=True)
 
 
-def _get_top_goals_assists_per_match(league: League, tour_range: tuple = None):
-    goals_lookup, assists_lookup, matches_lookup = _get_player_goals_assists_data(league, tour_range)
+def _get_top_goals_assists_per_match(league: League, tour_range: tuple = None, stage=None):
+    goals_lookup, assists_lookup, matches_lookup = _get_player_goals_assists_data(league, tour_range, stage)
 
     players = (
         Player.objects.select_related('team', 'name__user_profile')
@@ -937,16 +960,18 @@ def _get_top_goals_assists_per_match(league: League, tour_range: tuple = None):
     return sorted(result, key=lambda x: x.count, reverse=True)
 
 
-def _get_top_clean_sheets(league: League, tour_range: tuple = None):
-    return _get_top_players_by_event(league, 'clean_sheets', tour_range=tour_range)
+def _get_top_clean_sheets(league: League, tour_range: tuple = None, stage=None):
+    return _get_top_players_by_event(league, 'clean_sheets', tour_range=tour_range, stage=stage)
 
 
-def _get_top_clean_sheets_per_match(league: League, tour_range: tuple = None):
-    return _get_top_players_by_event_per_match(league, 'clean_sheets', tour_range=tour_range)
+def _get_top_clean_sheets_per_match(league: League, tour_range: tuple = None, stage=None):
+    return _get_top_players_by_event_per_match(league, 'clean_sheets', tour_range=tour_range, stage=stage)
 
 
-def _get_top_own_goals(league: League, tour_range: tuple = None):
+def _get_top_own_goals(league: League, tour_range: tuple = None, stage=None):
     own_goals_filter = Q(own_goals__match__league=league)
+    if stage is not None:
+        own_goals_filter &= Q(own_goals__match__stage=stage)
     if tour_range is not None:
         min_tour, max_tour = tour_range
         own_goals_filter &= Q(
@@ -961,8 +986,10 @@ def _get_top_own_goals(league: League, tour_range: tuple = None):
     )
 
 
-def _get_top_own_goals_per_match(league: League, tour_range: tuple = None):
+def _get_top_own_goals_per_match(league: League, tour_range: tuple = None, stage=None):
     own_goals = Goal.objects.own_goals().filter(match__league=league, own_goal_author=OuterRef('id'))
+    if stage is not None:
+        own_goals = own_goals.filter(match__stage=stage)
     if tour_range is not None:
         min_tour, max_tour = tour_range
         own_goals = own_goals.filter(
@@ -974,7 +1001,7 @@ def _get_top_own_goals_per_match(league: League, tour_range: tuple = None):
         Player.objects.select_related('team', 'name__user_profile')
         .annotate(
             own_goals_count=Coalesce(own_goals_count, 0),
-            matches_count=Coalesce(get_player_matches_subquery(league, tour_range), 0),
+            matches_count=Coalesce(get_player_matches_subquery(league, tour_range, stage), 0),
             last_team_logo=get_player_last_team_logo_subquery(league),
         )
         .filter(matches_count__gte=3, own_goals_count__gt=0)
@@ -983,20 +1010,20 @@ def _get_top_own_goals_per_match(league: League, tour_range: tuple = None):
     )
 
 
-def _get_top_yellow_cards(league: League, tour_range: tuple = None):
-    return _get_top_players_by_event(league, 'cards', Card.Kind.YELLOW, tour_range)
+def _get_top_yellow_cards(league: League, tour_range: tuple = None, stage=None):
+    return _get_top_players_by_event(league, 'cards', Card.Kind.YELLOW, tour_range, stage)
 
 
-def _get_top_yellow_cards_per_match(league: League, tour_range: tuple = None):
-    return _get_top_players_by_event_per_match(league, 'cards', Card.Kind.YELLOW, tour_range)
+def _get_top_yellow_cards_per_match(league: League, tour_range: tuple = None, stage=None):
+    return _get_top_players_by_event_per_match(league, 'cards', Card.Kind.YELLOW, tour_range, stage)
 
 
-def _get_top_red_cards(league: League, tour_range: tuple = None):
-    return _get_top_players_by_event(league, 'cards', Card.Kind.RED, tour_range)
+def _get_top_red_cards(league: League, tour_range: tuple = None, stage=None):
+    return _get_top_players_by_event(league, 'cards', Card.Kind.RED, tour_range, stage)
 
 
-def _get_top_red_cards_per_match(league: League, tour_range: tuple = None):
-    return _get_top_players_by_event_per_match(league, 'cards', Card.Kind.RED, tour_range)
+def _get_top_red_cards_per_match(league: League, tour_range: tuple = None, stage=None):
+    return _get_top_players_by_event_per_match(league, 'cards', Card.Kind.RED, tour_range, stage)
 
 
 def _get_top_players_by_event(
@@ -1004,11 +1031,14 @@ def _get_top_players_by_event(
     relation: str,
     kind: str | None = None,
     tour_range: tuple | None = None,
+    stage=None,
 ):
     queryset = Player.objects.select_related('team', 'name__user_profile')
     event_filter = Q(**{f'{relation}__match__league': league})
     if kind is not None:
         event_filter &= Q(**{f'{relation}__kind': kind})
+    if stage is not None:
+        event_filter &= Q(**{f'{relation}__match__stage': stage})
 
     if tour_range is not None:
         min_tour, max_tour = tour_range
@@ -1034,11 +1064,14 @@ def _get_top_players_by_event_per_match(
     relation: str,
     kind: str | None = None,
     tour_range: tuple | None = None,
+    stage=None,
 ):
     queryset = Player.objects.select_related('team', 'name__user_profile')
     event_filter = Q(**{f'{relation}__match__league': league})
     if kind is not None:
         event_filter &= Q(**{f'{relation}__kind': kind})
+    if stage is not None:
+        event_filter &= Q(**{f'{relation}__match__stage': stage})
 
     if tour_range is not None:
         min_tour, max_tour = tour_range
@@ -1051,7 +1084,7 @@ def _get_top_players_by_event_per_match(
 
     queryset = queryset.filter(event_filter).annotate(
         events_count=Count(f'{relation}__match__league'),
-        matches_count=Coalesce(get_player_matches_subquery(league, tour_range), 0),
+        matches_count=Coalesce(get_player_matches_subquery(league, tour_range, stage), 0),
     )
     queryset = queryset.annotate(
         count=Case(
@@ -1076,8 +1109,11 @@ def get_player_last_team_logo_subquery(league: League):
     )
 
 
-def get_player_matches_subquery(league: League, tour_range: tuple = None):
+def get_player_matches_subquery(league: League, tour_range: tuple = None, stage=None):
     queryset = PlayerMatchStatistics.objects.filter(player=OuterRef('id'), league=league)
+
+    if stage is not None:
+        queryset = queryset.filter(match__stage=stage)
 
     if tour_range is not None:
         min_tour, max_tour = tour_range
