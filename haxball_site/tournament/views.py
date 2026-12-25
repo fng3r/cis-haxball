@@ -70,6 +70,7 @@ from .models import (
     TourNumber,
 )
 from .services.hall_of_fame import HallOfFameService
+from .services.replay_presentation import statistics as replay_statistics
 from .services.replay_stats import MatchReplayStatsAggregator
 from .services.structured_medals import get_team_medals, get_team_medals_by_season
 from .services.team_results import get_team_results
@@ -660,6 +661,12 @@ class MatchDetail(DetailView):
         cards = match.cards.select_related('team', 'author__name__user_profile').order_by('team')
         context['cards'] = cards
 
+        context['analyzer_url'] = settings.REPLAY_ANALYZER_URL
+        context['current_replay_stats'] = replay_statistics(match, self.request)
+        context['has_replay_statistics'] = bool(
+            context['current_replay_stats']['recordings'] or getattr(match, 'replay_stats_status', None)
+        )
+
         # Replay-based advanced stats (Haxball Analyzer)
         replay_status = getattr(match, 'replay_stats_status', None)
         context['replay_stats_status'] = replay_status
@@ -668,9 +675,20 @@ class MatchDetail(DetailView):
             MatchReplayStatsStatus.Status.PARTIAL,
         }:
             parts = list(match.replay_stats.all())
-            context['match_replay_stats_aggregated'] = MatchReplayStatsAggregator(match=match, parts=parts).build()
+            context['match_replay_stats_aggregated'] = (
+                MatchReplayStatsAggregator(match=match, parts=parts).build() if parts else None
+            )
         else:
             context['match_replay_stats_aggregated'] = None
+
+        current = context['current_replay_stats']
+        legacy = context['match_replay_stats_aggregated']
+        use_current = bool(current['has_data'] or (current['recordings'] and not legacy))
+        context['show_current_replay_stats'] = use_current
+        context['selected_replay_stats'] = current if use_current else legacy
+        context['selected_replay_status'] = (
+            current['status'] if use_current else replay_status.status if replay_status else None
+        )
 
         if all_matches_between.count() == 0:
             context['no_history'] = True

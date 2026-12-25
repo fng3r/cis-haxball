@@ -9,13 +9,13 @@
                 statRows: [
                   { key: 'goals', label: 'Голы' },
                   { key: 'assists', label: 'Голевые передачи' },
-                  { key: 'shots_total', label: 'Удары' },
+                  {% if not agg.is_current %}{ key: 'shots_total', label: 'Удары' },{% endif %}
                   { key: 'shots_on_target', label: 'Удары в створ' },
                   { key: 'passes_completed', label: 'Передачи' },
-                  { key: 'pass_accuracy', label: 'Передачи (%)' },
-                  { key: 'touches', label: 'Касания' },
-                  { key: 'saves', label: 'Сейвы' },
-                  { key: 'rating', label: 'Рейтинг' }
+                  {% if not agg.is_current %}{ key: 'pass_accuracy', label: 'Передачи (%)' },{% endif %}
+                  {% if agg.is_current %}{ key: 'kicks', label: 'Удары по мячу' },{% else %}{ key: 'touches', label: 'Касания' },{% endif %}
+                  {% if not agg.is_current %}{ key: 'saves', label: 'Сейвы' },{% endif %}
+                  {% if not agg.is_current %}{ key: 'rating', label: 'Рейтинг' }{% endif %}
                 ],
                 pct(a, b) { const x = Number(a) || 0, y = Number(b) || 0; const t = x + y; return t ? Math.round(100 * x / t) : 50; },
                 barPct(key) {
@@ -39,6 +39,11 @@
                 isAvailable(side, name) {
                   const players = side === 'home' ? this.currentHome : this.currentGuest;
                   return players.some(p => p.name === name);
+                },
+                optionLabel(side, player) {
+                  const players = side === 'home' ? this.currentHome : this.currentGuest;
+                  const current = players.find(p => p.name === player.name) || player;
+                  return '[' + (current.position_label || '—') + '] ' + player.name;
                 },
                 get allHome() {
                   if (!this.comparisonData) return [];
@@ -121,12 +126,26 @@
             <th>Г</th>
             <th>П</th>
             <th>Время</th>
-            <th>Удары</th>
+            <th>
+              {% if agg.is_current %}
+                Удары в створ
+              {% else %}
+                Удары
+              {% endif %}
+            </th>
             <th>Передачи</th>
-            <th>Передачи (%)</th>
-            <th>Касания</th>
-            <th>Сейвы</th>
-            <th class="tw:text-center">Рейтинг</th>
+            {% if not agg.is_current %}
+              <th>Передачи (%)</th>
+            {% endif %}
+            <th>
+              {% if agg.is_current %}
+                Удары по мячу
+              {% else %}
+                Касания
+              {% endif %}
+            </th>
+            {% if not agg.is_current %}<th>Сейвы</th>{% endif %}
+            {% if not agg.is_current %}<th class="tw:text-center">Рейтинг</th>{% endif %}
           </tr>
         </thead>
         <tbody x-show="view === 'total'" x-cloak>
@@ -156,27 +175,43 @@
               <td>{{ p.goals }}</td>
               <td>{{ p.assists }}</td>
               <td>{{ p.playtime }}</td>
-              <td>{{ p.shots_total }} ({{ p.shots_on_target }})</td>
-              <td>{{ p.passes_completed }}</td>
               <td>
-                {% if p.pass_accuracy is not None %}
-                  {{ p.pass_accuracy }}%
+                {% if agg.is_current %}
+                  {{ p.shots_on_target }}
                 {% else %}
-                  —
+                  {{ p.shots_total }} ({{ p.shots_on_target }})
                 {% endif %}
               </td>
-              <td>{{ p.touches }}</td>
-              <td>{{ p.saves }}</td>
-              <td class="tw:text-center">
-                {% if p.rating %}
-                  <span class="tw:badge tw:badge-sm tw:badge-primary tw:gap-1 tw:font-semibold">
-                    {{ p.rating|floatformat:2 }}
-                    {% if p.is_mvp %}<i class="fa fa-star" aria-hidden="true"></i>{% endif %}
-                  </span>
+              <td>{{ p.passes_completed }}</td>
+              {% if not agg.is_current %}
+                <td>
+                  {% if p.pass_accuracy is not None %}
+                    {{ p.pass_accuracy }}%
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+              {% endif %}
+              <td>
+                {% if agg.is_current %}
+                  {{ p.kicks }}
                 {% else %}
-                  —
+                  {{ p.touches }}
                 {% endif %}
               </td>
+              {% if not agg.is_current %}<td>{{ p.saves|default_if_none:'—' }}</td>{% endif %}
+              {% if not agg.is_current %}
+                <td class="tw:text-center">
+                  {% if p.rating %}
+                    <span class="tw:badge tw:badge-sm tw:badge-primary tw:gap-1 tw:font-semibold">
+                      {{ p.rating|floatformat:2 }}
+                      {% if p.is_mvp %}<i class="fa fa-star" aria-hidden="true"></i>{% endif %}
+                    </span>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+              {% endif %}
             </tr>
           {% endfor %}
         </tbody>
@@ -212,24 +247,40 @@
                 <td>{{ p.goals }}</td>
                 <td>{{ p.assists }}</td>
                 <td>{{ p.playtime }}</td>
-                <td>{{ p.shots_total }} ({{ p.shots_on_target }})</td>
+                <td>
+                  {% if agg.is_current %}
+                    {{ p.shots_on_target }}
+                  {% else %}
+                    {{ p.shots_total }} ({{ p.shots_on_target }})
+                  {% endif %}
+                </td>
                 <td>{{ p.passes_completed }}</td>
+                {% if not agg.is_current %}
+                  <td>
+                    {% if p.pass_accuracy is not None %}
+                      {{ p.pass_accuracy }}%
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                {% endif %}
                 <td>
-                  {% if p.pass_accuracy is not None %}
-                    {{ p.pass_accuracy }}%
+                  {% if agg.is_current %}
+                    {{ p.kicks }}
                   {% else %}
-                    —
+                    {{ p.touches }}
                   {% endif %}
                 </td>
-                <td>{{ p.touches }}</td>
-                <td>{{ p.saves }}</td>
-                <td>
-                  {% if p.rating %}
-                    <span class="tw:badge tw:badge-sm tw:badge-primary tw:font-semibold">{{ p.rating|floatformat:2 }}</span>
-                  {% else %}
-                    —
-                  {% endif %}
-                </td>
+                {% if not agg.is_current %}<td>{{ p.saves|default_if_none:'—' }}</td>{% endif %}
+                {% if not agg.is_current %}
+                  <td>
+                    {% if p.rating %}
+                      <span class="tw:badge tw:badge-sm tw:badge-primary tw:font-semibold">{{ p.rating|floatformat:2 }}</span>
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                {% endif %}
               </tr>
             {% endfor %}
           </tbody>
@@ -246,7 +297,7 @@
         <select class="tw:select tw:select-sm tw:w-full" x-model="selectedHomeName" @change="syncSelection()">
           <option value="" :selected="!selectedHomeName" disabled>Выберите игрока</option>
           <template x-for="(p, idx) in allHome" :key="'h'+idx">
-            <option :value="p.name" :disabled="!isAvailable('home', p.name)" x-text="p.name"></option>
+            <option :value="p.name" :disabled="!isAvailable('home', p.name)" x-text="optionLabel('home', p)"></option>
           </template>
         </select>
       </div>
@@ -255,7 +306,7 @@
         <select class="tw:select tw:select-sm tw:w-full" x-model="selectedGuestName" @change="syncSelection()">
           <option value="" :selected="!selectedGuestName" disabled>Выберите игрока</option>
           <template x-for="(p, idx) in allGuest" :key="'g'+idx">
-            <option :value="p.name" :disabled="!isAvailable('guest', p.name)" x-text="p.name"></option>
+            <option :value="p.name" :disabled="!isAvailable('guest', p.name)" x-text="optionLabel('guest', p)"></option>
           </template>
         </select>
       </div>
